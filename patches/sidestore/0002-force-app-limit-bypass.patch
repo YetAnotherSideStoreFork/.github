@@ -1,0 +1,84 @@
+diff --git a/AltStore/Core/Extensions/UserDefaults+AltStore.swift b/AltStore/Core/Extensions/UserDefaults+AltStore.swift
+index 89c23d0..52f8b50 100644
+--- a/AltStore/Core/Extensions/UserDefaults+AltStore.swift
++++ b/AltStore/Core/Extensions/UserDefaults+AltStore.swift
+@@ -472,6 +472,7 @@ public extension UserDefaults
+     
+     @nonobjc var activeAppsLimit: Int? {
+         get {
++            if self.isAppLimitDisabled { return nil }
+             return self._activeAppsLimit?.intValue
+         }
+         set {
+@@ -597,13 +598,6 @@ public extension UserDefaults
+         UserDefaults.standard.isDebugModeEnabled = true
+         
+         UserDefaults.standard.register(defaults: defaults)
+-        
+-        // MDC is unsupported and spareRestore is patched
+-        if !isMacDirtyCowSupported && ProcessInfo().sparseRestorePatched
+-        {
+-            // Disable isAppLimitDisabled if running iOS version that doesn't support MacDirtyCow.
+-            UserDefaults.standard.isAppLimitDisabled = false
+-        }
+     }
+     
+     static func enableGlobalLogging() {
+diff --git a/AltStore/Settings/SettingsViewController.swift b/AltStore/Settings/SettingsViewController.swift
+index 3abdb14..5b68e7d 100644
+--- a/AltStore/Settings/SettingsViewController.swift
++++ b/AltStore/Settings/SettingsViewController.swift
+@@ -46,14 +46,7 @@ extension SettingsViewController
+         case disableAppLimit
+         
+         static var allCases: [AppRefreshRow] {
+-            var c: [AppRefreshRow] = [.backgroundRefresh, .noIdleTimeout, .addToSiri]
+-
+-            // conditional entries go at the last to preserve ordering
+-            if UserDefaults.standard.isCowExploitSupported || !ProcessInfo().sparseRestorePatched
+-            {
+-                c.append(.disableAppLimit)
+-            }
+-            return c
++            return [.backgroundRefresh, .noIdleTimeout, .addToSiri, .disableAppLimit]
+         }
+     }
+     
+@@ -781,16 +774,13 @@ private extension SettingsViewController
+     }
+     
+     @IBAction func toggleDisableAppLimit(_ sender: UISwitch) {
+-        if UserDefaults.standard.isCowExploitSupported || !ProcessInfo().sparseRestorePatched {
+-            // accept state change only when valid
+-            UserDefaults.standard.isAppLimitDisabled = sender.isOn
+-            
+-            // TODO: Here we force reload the activeAppsLimit after detecting change in isAppLimitDisabled
+-            //       Why do we need to do this, once identified if this is intentional and working as expected, remove this todo
+-            if UserDefaults.standard.activeAppsLimit != nil
+-            {
+-                UserDefaults.standard.activeAppsLimit = InstalledApp.freeAccountActiveAppsLimit
+-            }
++        UserDefaults.standard.isAppLimitDisabled = sender.isOn
++        
++        // TODO: Here we force reload the activeAppsLimit after detecting change in isAppLimitDisabled
++        //       Why do we need to do this, once identified if this is intentional and working as expected, remove this todo
++        if UserDefaults.standard.activeAppsLimit != nil
++        {
++            UserDefaults.standard.activeAppsLimit = InstalledApp.freeAccountActiveAppsLimit
+         }
+     }
+     
+diff --git a/SideStore/Core/Operations/StandaloneOperations/SignInOperation.swift b/SideStore/Core/Operations/StandaloneOperations/SignInOperation.swift
+index 1ff9135..1431812 100644
+--- a/SideStore/Core/Operations/StandaloneOperations/SignInOperation.swift
++++ b/SideStore/Core/Operations/StandaloneOperations/SignInOperation.swift
+@@ -312,8 +312,7 @@ private extension SignInOperation {
+ 
+                 UserDefaults.standard.activeAppsLimit = nil
+                 if team.type == .free {
+-                    if !isAppLimitDisabled && isSparseRestorePatched ||
+-                        isAppLimitDisabled && !isSparseRestorePatched 
++                    if isAppLimitDisabled || isSparseRestorePatched
+                     {
+                         UserDefaults.standard.activeAppsLimit = InstalledApp.freeAccountActiveAppsLimit
+                     }

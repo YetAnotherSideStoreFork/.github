@@ -1,0 +1,34 @@
+{
+  "name": "LiveContainer + SideStore (YASSF)",
+  "identifier": "io.github.yassf.source",
+  "subtitle": "No support by the LiveContainer or SideStore teams will be provided.",
+  "description": "Unofficial builds of LiveContainer and SideStore. No support by the LiveContainer or SideStore teams will be provided.",
+  "headerURL": "https://raw.githubusercontent.com/LiveContainer/LiveContainer/main/screenshots/header.png",
+  "iconURL": "https://avatars.githubusercontent.com/u/353354151",
+  "tintColor": "#0784FC",
+  "news": [],
+  "apps": [
+    {
+      "ipa": "LiveContainer+SideStore.ipa",
+      "name": "LiveContainer + YASSF",
+      "localizedDescription": "Unofficial build of LiveContainer with (YetAnother)SideStore(Fork).",
+      "bundleIdentifier": "com.kdt.livecontainer",
+      "developerName": "LiveContainer Team + SideStore Team + ZomkaDEV",
+      "subtitle": "Run iOS apps without actually installing them!",
+      "category": "utilities",
+      "iconURL": "https://avatars.githubusercontent.com/u/353354151",
+      "tintColor": "#0784FC"
+    },
+    {
+      "ipa": "SideStore.ipa",
+      "name": "YASSF",
+      "localizedDescription": "Unofficial build of (YetAnother)SideStore(Fork).",
+      "bundleIdentifier": "com.SideStore.SideStore",
+      "developerName": "SideStore Team + ZomkaDEV",
+      "subtitle": "Untethered sideloading with a personal Apple ID.",
+      "category": "utilities",
+      "iconURL": "https://avatars.githubusercontent.com/u/353354151",
+      "tintColor": "#8A28F7"
+    }
+  ]
+}

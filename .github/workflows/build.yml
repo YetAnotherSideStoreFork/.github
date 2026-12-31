@@ -1,0 +1,107 @@
+name: Build
+
+on:
+  schedule:
+    - cron: '17 */6 * * *'
+  push:
+    paths: ['patches/**', 'scripts/sources.env']
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Build even if nothing changed
+        type: boolean
+        default: false
+
+concurrency:
+  group: build
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      build: ${{ steps.gate.outputs.build }}
+      key: ${{ steps.resolve.outputs.key }}
+      sidestore: ${{ steps.resolve.outputs.sidestore }}
+      embedded: ${{ steps.resolve.outputs.embedded }}
+      livecontainer: ${{ steps.resolve.outputs.livecontainer }}
+      sidesign: ${{ steps.resolve.outputs.sidesign }}
+      failed_prefix: ${{ steps.gate.outputs.failed_prefix }}
+    steps:
+      - uses: actions/checkout@v6
+      - id: resolve
+        run: |
+          out=$(scripts/resolve.sh)
+          echo "$out" | tee -a "$GITHUB_OUTPUT"
+      - id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          KEY: ${{ steps.resolve.outputs.key }}
+          FAILED_PREFIX: failed-${{ steps.resolve.outputs.key }}-${{ hashFiles('scripts/**', '.github/workflows/build.yml') }}-
+          FORCE: ${{ inputs.force }}
+        run: |
+          build=true
+          if [ "$FORCE" != true ]; then
+            released=$(gh release view latest --json body -q .body 2>/dev/null || true)
+            if grep -qF "key: $KEY" <<<"$released"; then
+              build=false; echo "Already released" >> "$GITHUB_STEP_SUMMARY"
+            elif [ "$(gh cache list --key "$FAILED_PREFIX" --json id -q length)" -ge 3 ]; then
+              build=false; echo "These inputs failed to build 3 times; push a fix or run with force" >> "$GITHUB_STEP_SUMMARY"
+            fi
+          fi
+          echo "build=$build" >> "$GITHUB_OUTPUT"
+          echo "failed_prefix=$FAILED_PREFIX" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: check
+    if: needs.check.outputs.build == 'true'
+    runs-on: xcode-27
+    timeout-minutes: 120
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: '27.2'
+      - run: brew install ldid
+      - name: Build
+        id: build
+        env:
+          BUILD_NUMBER: ${{ github.run_number }}
+          SIDESTORE_SHA: ${{ needs.check.outputs.sidestore }}
+          EMBEDDED_SHA: ${{ needs.check.outputs.embedded }}
+          LIVECONTAINER_SHA: ${{ needs.check.outputs.livecontainer }}
+          SIDESIGN_SHA: ${{ needs.check.outputs.sidesign }}
+        run: scripts/build.sh
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NOTES: |
+            SideStore: ${{ needs.check.outputs.sidestore }}
+            Embedded SideStore: ${{ needs.check.outputs.embedded }}
+            LiveContainer: ${{ needs.check.outputs.livecontainer }}
+            SideSign: ${{ needs.check.outputs.sidesign }}
+            Patches: ${{ github.sha }}
+
+            AltStore/SideStore source: ${{ github.server_url }}/${{ github.repository }}/releases/download/latest/apps.json
+          KEY: ${{ needs.check.outputs.key }}
+        run: |
+          python3 scripts/source.py dist "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$NOTES"
+          gh release view latest >/dev/null 2>&1 ||
+            gh release create latest --title Latest --notes "" --target "$GITHUB_SHA"
+          gh release upload latest dist/*.ipa dist/apps.json --clobber
+          gh release edit latest --title "Latest ($(date -u +%Y-%m-%d))" --notes "$NOTES"$'\n\n'"key: $KEY"
+      - name: Mark failed build
+        if: failure() && steps.build.outcome == 'failure'
+        run: echo failed > .failed
+      - uses: actions/cache/save@v4
+        if: failure() && steps.build.outcome == 'failure'
+        with:
+          path: .failed
+          key: ${{ needs.check.outputs.failed_prefix }}${{ github.run_id }}-${{ github.run_attempt }}

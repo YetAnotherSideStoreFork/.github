@@ -1,0 +1,20 @@
+diff --git a/AltStore/Core/Extensions/UserDefaults+AltStore.swift b/AltStore/Core/Extensions/UserDefaults+AltStore.swift
+index 9c7201e..89c23d0 100644
+--- a/AltStore/Core/Extensions/UserDefaults+AltStore.swift
++++ b/AltStore/Core/Extensions/UserDefaults+AltStore.swift
+@@ -549,10 +549,12 @@ public extension UserDefaults
+             #keyPath(UserDefaults.isIdleTimeoutDisableEnabled): true,
+             #keyPath(UserDefaults.betaUdpatesTrack): defaultBetaUpdatesTrack,
+             #keyPath(UserDefaults.menuAnisetteList): AppConstants.Anisette.Servers.defaultSource,
+-            #keyPath(UserDefaults.menuAnisetteURL): AppConstants.Anisette.Servers.defaultServerURL,
++            #keyPath(UserDefaults.menuAnisetteURL): "https://mac-ani.jkcoxson.com",
++            #keyPath(UserDefaults.customAnisetteClientInfo): "<Mac15,7> <macOS;27.0;26A5378j> <com.apple.AuthKit/1 (com.apple.akd/1.0)>",
++            #keyPath(UserDefaults.customAnisetteUserAgent): "akd/1.0 CFNetwork/808.1.4",
+             #keyPath(UserDefaults.isAnisetteOfflineMode): false,
+-            #keyPath(UserDefaults.disableAnisetteRotation): false,
+-            #keyPath(UserDefaults.useOnDeviceAnisette): true,
++            #keyPath(UserDefaults.disableAnisetteRotation): true,
++            #keyPath(UserDefaults.useOnDeviceAnisette): false,
+             #keyPath(UserDefaults.useLocalVPN): true,
+             #keyPath(UserDefaults.acceptIPv6ConnectionConfig): false,
+             #keyPath(UserDefaults.isAutoRetryRemotePairingPortEnabled): true,

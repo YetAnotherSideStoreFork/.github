@@ -1,0 +1,13 @@
+diff --git a/SideStoreSupport/SideStoreHooks.m b/SideStoreSupport/SideStoreHooks.m
+index 8541a3a..14d976a 100644
+--- a/SideStoreSupport/SideStoreHooks.m
++++ b/SideStoreSupport/SideStoreHooks.m
+@@ -153,7 +153,7 @@ static void SSInstallVersionWindow(UIWindowScene *windowScene)
+     uname(&systemInfo);
+     
+     bool isPhone = UIDevice.currentDevice.userInterfaceIdiom == UIUserInterfaceIdiomPhone;
+-    NSString* allVersionString = [NSString stringWithFormat:isPhone ? @"LC %@, SS %@\niOS %@ (%s), %s" : @"LC %@, SS %@, iOS %@ (%s), %s", LCVersion, SSVersion, osVersion, iosBuild, systemInfo.machine];
++    NSString* allVersionString = [NSString stringWithFormat:isPhone ? @"LC %@, YASSF %@\niOS %@ (%s), %s" : @"LC %@, YASSF %@, iOS %@ (%s), %s", LCVersion, SSVersion, osVersion, iosBuild, systemInfo.machine];
+ 
+     UILabel* versionLabel = [UILabel new];
+     versionLabel.translatesAutoresizingMaskIntoConstraints = NO;
